@@ -73,7 +73,9 @@ Recipe rules:
   (aember loads modules only afterwards) is built in by `arm64-linux.cfg`:
   firmware/mailbox/clocks (`CLK_RASPBERRYPI`), SD (`MMC_SDHCI_IPROC`,
   `MMC_BCM2835`), the mini UART, plus Ethernet (`BCMGENET`), USB
-  (`PCIE_BRCMSTB`), thermal, cpufreq, watchdog.
+  (`PCIE_BRCMSTB`), thermal, cpufreq, watchdog, and (v0.1.17) the HDMI
+  console: `DRM_VC4`, which needs `SND`/`SND_SOC` (its HDMI audio codec),
+  so sound is back on arm64 despite `trim.cfg`.
 - The kernel asset ships stripped modules (`--strip-debug`, modules aren't
   signed) and the depmod output (`modules.dep`, `modules.alias`, ...),
   generated in `do_deploy`; aember reads `modules.dep` from it.
