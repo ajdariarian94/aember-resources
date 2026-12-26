@@ -51,7 +51,7 @@ KERNEL_DTC_FLAGS:aarch64 = "-@"
 AEMBER_KERNEL_FEATURES ?= ""
 AEMBER_KERNEL_FEATURES:aarch64 ?= "bluetooth sound-i2s pwm-backlight rtc-i2c usb-touch"
 AEMBER_KERNEL_OVERLAYS ?= ""
-AEMBER_KERNEL_OVERLAYS:aarch64 ?= "aember-max98357a aember-pwm-backlight aember-ds3231"
+AEMBER_KERNEL_OVERLAYS:aarch64 ?= "aember-max98357a aember-pwm-backlight aember-ds3231 aember-thermal"
 SRC_URI += "${@' '.join('file://features/%s.cfg' % f for f in d.getVar('AEMBER_KERNEL_FEATURES').split())}"
 SRC_URI += "${@' '.join('file://overlays/%s.dtso' % o for o in d.getVar('AEMBER_KERNEL_OVERLAYS').split())}"
 

@@ -79,7 +79,9 @@ Recipe rules:
   compiled with the kernel's dtc into `kernel/dtb/overlays/<name>.dtbo`,
   against labels of the mainline device trees, which aarch64 builds with
   symbols (`KERNEL_DTC_FLAGS = "-@"`) so the Raspberry Pi firmware can
-  apply them (`config.txt` `dtoverlay=`). Check an overlay with
+  apply them (`config.txt` `dtoverlay=`). `aember-thermal` adds a 75 °C
+  passive trip with the CPUs as cooling devices (mainline only powers off
+  at 90 °C); aember's Pi image always applies it. Check an overlay with
   `fdtoverlay -i <board>.dtb -o /tmp/x.dtb <overlay>.dtbo`.
 - Pi Zero 2 W wireless firmware: `recipes/firmware/rpi-wireless-firmware.bb`
   (Raspberry Pi's firmware-nonfree and bluez-firmware, pinned commits;
