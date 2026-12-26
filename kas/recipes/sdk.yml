@@ -64,10 +64,11 @@ local_conf_header:
   aember-sdk-qt: |
     # A minimal Qt 6 (qtbase) in every SDK, for small framebuffer UIs such
     # as aember-monitor: Core + Gui with the linuxfb platform plugin and the
-    # raster paint engine. No OpenGL, widgets, ICU, DBus, fontconfig, input
-    # stack or OpenSSL: the app ships its own font. moc/rcc for the host come
-    # from nativesdk-qtbase-tools.
-    PACKAGECONFIG:pn-qtbase = "gui linuxfb no-opengl png zlib"
+    # raster paint engine. No OpenGL, widgets, ICU, DBus, fontconfig or input
+    # stack: the app ships its own font. OpenSSL for HTTPS (aember-clock's
+    # weather): Qt loads its TLS plugin and libssl only in a container that
+    # ships them. moc/rcc for the host come from nativesdk-qtbase-tools.
+    PACKAGECONFIG:pn-qtbase = "gui linuxfb no-opengl png zlib openssl"
     # Poky's ptest would build Qt's whole autotest suite (thousands of
     # binaries, hours per architecture) for an SDK that never ships them.
     QT_PTEST_ENABLED = "0"
