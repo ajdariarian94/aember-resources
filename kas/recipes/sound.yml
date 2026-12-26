@@ -1,0 +1,5 @@
+# Component: sound (opt-in package: ALSA aplay/amixer)
+header:
+  version: 23
+
+target: aember-pkg-sound

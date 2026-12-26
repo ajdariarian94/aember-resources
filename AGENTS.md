@@ -67,6 +67,26 @@ Recipe rules:
   always wins) and are best effort: an option something else still selects
   only gives a `bbwarn`, not a failure. Needing a trimmed driver back
   (another board, a NIC): add it to the arch's required fragment.
+- Kernel layers (one kernel per architecture, boards pick): `base.cfg`
+  (all arches) → `<arch>-linux.cfg` → `features/<name>.cfg` from
+  `AEMBER_KERNEL_FEATURES` (aarch64: bluetooth, sound-i2s, pwm-backlight,
+  rtc-i2c, usb-touch), each trim file merged before its layer. Features
+  build as **modules**: the kernel image stays as small as before, a
+  board loads what it uses (aember's board profile `modules.json`) and an
+  opt-in package brings userspace and firmware (`bluetooth`, `sound`).
+  A board never gets a kernel of its own; it adds device trees and
+  overlays: `files/overlays/<name>.dtso` (`AEMBER_KERNEL_OVERLAYS`),
+  compiled with the kernel's dtc into `kernel/dtb/overlays/<name>.dtbo`,
+  against labels of the mainline device trees, which aarch64 builds with
+  symbols (`KERNEL_DTC_FLAGS = "-@"`) so the Raspberry Pi firmware can
+  apply them (`config.txt` `dtoverlay=`). Check an overlay with
+  `fdtoverlay -i <board>.dtb -o /tmp/x.dtb <overlay>.dtbo`.
+- Pi Zero 2 W wireless firmware: `recipes/firmware/rpi-wireless-firmware.bb`
+  (Raspberry Pi's firmware-nonfree and bluez-firmware, pinned commits;
+  linux-firmware lacks CYW43436): `-wifi` goes into `wifi` on aarch64,
+  `-bt` into `bluetooth`. `bluetooth` ships bluetoothd with the network
+  (PAN) plugin and D-Bus, no bluetoothctl/btmgmt (GNU readline, like
+  connman's client).
 - aarch64 ships device trees in `kernel/dtb/` (`KERNEL_DEVICETREE:aarch64`:
   Raspberry Pi 4 `bcm2711-rpi-4-b.dtb`, and Pi 3 `bcm2837-rpi-3-b.dtb` for
   aember's QEMU raspi3b test). What the Pi needs before the root switch

@@ -1,0 +1,15 @@
+// DS3231 real-time clock on I2C1 (GPIO 2/3, the board's pins 3 and 5) at
+// 0x68, as /dev/rtc0. config.txt: dtoverlay=aember-ds3231
+/dts-v1/;
+/plugin/;
+
+&i2c1 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	rtc@68 {
+		compatible = "maxim,ds3231";
+		reg = <0x68>;
+	};
+};
