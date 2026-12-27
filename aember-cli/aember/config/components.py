@@ -82,6 +82,7 @@ PACKAGES: list[str] = [
     "connman",
     "bluetooth",
     "sound",
+    "nic-firmware",
 ]
 
 

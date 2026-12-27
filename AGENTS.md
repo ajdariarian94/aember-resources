@@ -170,6 +170,10 @@ asset `aember-<name>-<arch>-v<V>.zip`), so a package has its own CAS key.
   wolfSSL needs `--enable-wpas`. 802.1X with PEAP/TTLS/TLS/MSCHAPv2 is
   in: with no EAP method, wpa_supplicant's `EapMethods` D-Bus getter fails,
   which fails its whole `GetAll` and ConnMan never adds the interface.
+- `nic-firmware` (v0.1.18): linux-firmware's `rtl_nic` (r8169 PHY
+  patches, requested when the interface comes up, so after the root
+  switch). i915's DMC firmware isn't shipped: i915 is built into x64 and
+  probes before the root switch, so it would need the initramfs.
 - ConnMan (`connman`): `PACKAGECONFIG:pn-connman = "wifi wpa-supplicant
   client nftables"`, plus D-Bus (`dbus` installs as runtime package
   `dbus-1`: the class maps names through pkgdata's `PKG:` lines). Its
