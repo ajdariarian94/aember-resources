@@ -65,6 +65,10 @@ do_install:append() {
     # Aember links liblxc dynamically. The static archive embeds build paths
     # (fails the buildpaths QA check) and is never deployed, so drop it.
     rm -f ${D}${libdir}/liblxc.a
+
+    # With libcap, LXC also builds a static init.lxc for application
+    # containers (lxc-execute); aember's containerd brings its own init.
+    rm -f ${D}${sbindir}/init.lxc.static
 }
 
 # Split templates into their own package. ${PN}-dev is already in the default
