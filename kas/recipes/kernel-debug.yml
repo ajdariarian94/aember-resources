@@ -1,0 +1,10 @@
+# Component: kernel-debug (the kernel with KASAN, lockdep and kmemleak, for
+# aember's QEMU system tests; not released)
+header:
+  version: 23
+
+local_conf_header:
+  aember-kernel-debug: |
+    AEMBER_KERNEL_DEBUG = "1"
+
+target: aember-kernel

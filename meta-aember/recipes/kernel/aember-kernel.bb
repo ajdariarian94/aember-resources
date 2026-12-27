@@ -67,6 +67,16 @@ FILES:${KERNEL_PACKAGE_NAME}-modules += "${nonarch_base_libdir}/modules/${KERNEL
 # ---------------------------------------------------------------------------
 AEMBER_DEPLOY = "${DEPLOYDIR}/aember/kernel"
 
+# The debug variant (kas/recipes/kernel-debug.yml sets AEMBER_KERNEL_DEBUG):
+# the same kernel plus files/debug.cfg (KASAN, lockdep, kmemleak), deployed
+# as its own component for aember's QEMU system tests.
+AEMBER_KERNEL_DEBUG ??= "0"
+SRC_URI += "${@'file://debug.cfg' if d.getVar('AEMBER_KERNEL_DEBUG') == '1' else ''}"
+# Last on merge_config.sh's command line (an :append would land before the
+# arch's :append:<arch> fragment, whose DEBUG_KERNEL=n would win).
+AEMBER_KERNEL_DEBUG_FRAGMENT = "${@'${UNPACKDIR}/debug.cfg' if d.getVar('AEMBER_KERNEL_DEBUG') == '1' else ''}"
+AEMBER_DEPLOY:append = "${@'-debug' if d.getVar('AEMBER_KERNEL_DEBUG') == '1' else ''}"
+
 # ---------------------------------------------------------------------------
 # Config fragments. kernel.bbclass (unlike kernel-yocto) does not merge .cfg
 # files from SRC_URI, so merge them here with the kernel's merge_config.sh,
@@ -91,7 +101,7 @@ AEMBER_KERNEL_TRIM:append:arm = " ${UNPACKDIR}/trim-arm.cfg"
 AEMBER_KERNEL_TRIM:append:riscv64 = " ${UNPACKDIR}/trim-riscv64.cfg"
 
 aember_merge_fragments() {
-    ${S}/scripts/kconfig/merge_config.sh -m -O ${B} ${B}/.config ${AEMBER_KERNEL_TRIM} ${AEMBER_KERNEL_FRAGMENTS}
+    ${S}/scripts/kconfig/merge_config.sh -m -O ${B} ${B}/.config ${AEMBER_KERNEL_TRIM} ${AEMBER_KERNEL_FRAGMENTS} ${AEMBER_KERNEL_DEBUG_FRAGMENT}
     oe_runmake -C ${S} O=${B} olddefconfig
 
     kept=""
@@ -106,20 +116,30 @@ aember_merge_fragments() {
         bbwarn "Kernel trim options still enabled (selected elsewhere):$kept"
     fi
 
+    # Every fragment line must be in .config, unless a fragment merged later
+    # sets the same option (merge order: the last one wins; debug.cfg turns
+    # DEBUG_KERNEL back on over an arch's =n).
     missing=""
-    for frag in ${AEMBER_KERNEL_FRAGMENTS}; do
+    later="${AEMBER_KERNEL_FRAGMENTS} ${AEMBER_KERNEL_DEBUG_FRAGMENT}"
+    for frag in ${AEMBER_KERNEL_FRAGMENTS} ${AEMBER_KERNEL_DEBUG_FRAGMENT}; do
+        later=${later#*"$frag"}
         while IFS= read -r line; do
             case "$line" in
+                CONFIG_*=*) key=${line%%=*} ;;
+                "# CONFIG_"*" is not set") key=${line#\# }; key=${key%% *} ;;
+                *) continue ;;
+            esac
+            if [ -n "${later## }" ] && cat $later | grep -q -e "^${key}=" -e "^# ${key} is not set"; then
+                continue
+            fi
+            case "$line" in
                 CONFIG_*=n)
-                    key=${line%%=*}
                     grep -q "^${key}=" ${B}/.config && missing="$missing $line"
                     ;;
                 CONFIG_*=*)
                     grep -qxF "$line" ${B}/.config || missing="$missing $line"
                     ;;
-                "# CONFIG_"*" is not set")
-                    key=${line#\# }
-                    key=${key%% *}
+                *)
                     grep -q "^${key}=" ${B}/.config && missing="$missing $key=n"
                     ;;
             esac

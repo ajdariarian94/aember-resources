@@ -23,7 +23,11 @@ def pack(
         case_sensitive=False,
     ),
 ):
-    names = [c.value for c in components] if components else list(COMPONENTS)
+    names = (
+        [c.value for c in components]
+        if components
+        else [n for n, c in COMPONENTS.items() if c.release]
+    )
     root = find_root()
     for arch in architectures:
         ctx = Context(architecture=arch.value, root=root)
