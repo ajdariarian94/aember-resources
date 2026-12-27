@@ -55,7 +55,7 @@ class KasBuild(Step):
     def is_present(self, ctx: Context) -> bool:
         out = self.output_dir(ctx)
         name = self.component.name
-        if name == "kernel":
+        if name in ("kernel", "kernel-debug"):
             return (out / KERNEL_IMAGE_MAP[ctx.architecture]).is_file()
         if name == "busybox":
             return (out / "busybox").is_file()
@@ -212,6 +212,10 @@ class KasBuild(Step):
 
         out = self.output_dir(ctx)
         store_local_hash(out, key)
+        if not self.component.release:
+            # Never released: no hashes/ entry (a committed hash promises an asset).
+            log.info("%s built (%s...), local only", self.component.name, key[:12])
+            return
         store_published_hash(ctx.root, ctx.architecture, self.component.name, key)
         log.info(
             "%s built (%s...) — `aember pack`, then commit hashes/%s/%s.sha256 "

@@ -65,6 +65,9 @@ class Component:
     # rootfs/ + packages.txt, which aember copies into a board's image only
     # when the board lists it.
     package: bool = False
+    # Part of a release (`aember pack` without names, publish). False: built
+    # only on request, e.g. the debug kernel for local QEMU tests.
+    release: bool = True
 
 
 def _package(name: str) -> Component:
@@ -88,6 +91,15 @@ PACKAGES: list[str] = [
 
 COMPONENTS: dict[str, Component] = {
     "kernel": Component("kernel", "kas/recipes/kernel.yml", "kernel", "kernel"),
+    # KASAN, lockdep, kmemleak: aember's QEMU system tests with
+    # AEMBER_KERNEL=kernel-debug. Local only, not released.
+    "kernel-debug": Component(
+        "kernel-debug",
+        "kas/recipes/kernel-debug.yml",
+        "kernel-debug",
+        "kernel-debug",
+        release=False,
+    ),
     "busybox": Component("busybox", "kas/recipes/busybox.yml", "busybox", "busybox"),
     "lxc": Component("lxc", "kas/recipes/lxc.yml", "virtualization", "lxc"),
     "sdk": Component("sdk", "kas/recipes/sdk.yml", "sdk", None),

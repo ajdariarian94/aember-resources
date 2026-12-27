@@ -98,6 +98,16 @@ Recipe rules:
   (`PCIE_BRCMSTB`), thermal, cpufreq, watchdog, and (v0.1.17) the HDMI
   console: `DRM_VC4`, which needs `SND`/`SND_SOC` (its HDMI audio codec),
   so sound is back on arm64 despite `trim.cfg`.
+- Debug kernel (`kernel-debug`, local only: `Component(release=False)`,
+  never packed or published, no `hashes/` entry): the same recipe with
+  `AEMBER_KERNEL_DEBUG = "1"` (`kas/recipes/kernel-debug.yml`), which adds
+  `files/debug.cfg` (KASAN, lockdep, kmemleak, DEBUG_LIST, atomic-sleep)
+  last on `merge_config.sh`'s line and deploys to `aember/kernel-debug/`.
+  The fragment check follows merge order (a later fragment setting the
+  same option wins). A second kernel recipe can't work: `kernel.bbclass`
+  skips every kernel that isn't `PREFERRED_PROVIDER_virtual/kernel`.
+  aember uses it with `AEMBER_KERNEL=kernel-debug` (copy
+  `yocto/build/<arch>/kernel-debug/` to its `build/aember-resources/<arch>/`).
 - The kernel asset ships stripped modules (`--strip-debug`, modules aren't
   signed) and the depmod output (`modules.dep`, `modules.alias`, ...),
   generated in `do_deploy`; aember reads `modules.dep` from it.
