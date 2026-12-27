@@ -12,12 +12,17 @@ its asset.
 Assets that already exist in the release are refused unless clobber is set.
 manifest.json and SHA256SUMS are always replaced, because they index every
 asset of the version and grow when another architecture is added.
+
+After the upload every file is checked through the API (name, size, state
+"uploaded"), retried for a while: right after an upload the release can
+briefly miss an asset, as its CDN download URL can 404 for a moment.
 """
 
 import json
 import logging
 from pathlib import Path
 import subprocess
+import time
 
 from aember.config.release import CHECKSUMS, MANIFEST, release_tag
 from aember.core.context import Context
@@ -32,6 +37,23 @@ from aember.utils.runner import CommandRunner
 log = logging.getLogger("aember.release")
 
 INDEX_FILES = (MANIFEST, CHECKSUMS)
+VERIFY_ATTEMPTS = 6
+VERIFY_DELAY_S = 10.0
+
+
+def missing_assets(files: list[Path], listed: list[dict]) -> list[str]:
+    """Files whose asset isn't listed as uploaded with the same size."""
+    by_name = {a.get("name"): a for a in listed}
+    missing = []
+    for f in files:
+        a = by_name.get(f.name)
+        if (
+            a is None
+            or a.get("size") != f.stat().st_size
+            or a.get("state", "uploaded") != "uploaded"
+        ):
+            missing.append(f.name)
+    return missing
 
 
 def _git(root: Path, *args: str) -> str:
@@ -106,6 +128,28 @@ class PublishRelease(Step):
             raise RuntimeError(f"gh release view {tag} failed: {res.stderr.strip()}")
         return {a["name"] for a in json.loads(res.stdout)["assets"]}
 
+    def _verify_uploaded(
+        self, repo: str, tag: str, files: list[Path], sleep=time.sleep
+    ) -> None:
+        """Every file is an uploaded asset of the right size, else raise."""
+        missing: list[str] = []
+        for attempt in range(VERIFY_ATTEMPTS):
+            if attempt:
+                sleep(VERIFY_DELAY_S)
+            res = _gh("release", "view", tag, "--repo", repo, "--json", "assets")
+            if res.returncode != 0:
+                missing = [f"(gh release view failed: {res.stderr.strip()})"]
+                continue
+            missing = missing_assets(files, json.loads(res.stdout)["assets"])
+            if not missing:
+                log.info("Verified %d assets in %s", len(files), tag)
+                return
+            log.info("Not yet listed: %s; checking again", ", ".join(missing))
+        raise RuntimeError(
+            f"Release {tag} is missing or has wrong sizes for: {', '.join(missing)}."
+            " Run `aember publish --clobber` again."
+        )
+
     @staticmethod
     def _notes(version: str, head: str, assets: list[dict]) -> str:
         rows = "\n".join(
@@ -161,9 +205,11 @@ class PublishRelease(Step):
                 f"Release {tag} already has {clash}. Use --clobber to replace them."
             )
 
-        files = [str(rel_dir / n) for n in [*names, *INDEX_FILES]]
+        paths = [rel_dir / n for n in [*names, *INDEX_FILES]]
+        files = [str(p) for p in paths]
         log.info("Uploading %d files to %s %s", len(files), repo, tag)
         CommandRunner.run(
             ["gh", "release", "upload", tag, *files, "--repo", repo, "--clobber"]
         )
+        self._verify_uploaded(repo, tag, paths)
         log.info("Published %s: https://github.com/%s/releases/tag/%s", tag, repo, tag)
