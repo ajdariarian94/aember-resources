@@ -1,0 +1,34 @@
+// Passive cooling for the Raspberry Pi 4 / Zero 2 W: the mainline device
+// trees only have the 90 °C critical trip (the kernel powers off there).
+// This adds a passive trip at 75 °C on cpu_thermal whose cooling devices are
+// the four CPUs (cpufreq), so the step-wise governor lowers the clock first.
+// aember rpi image always applies it. config.txt: dtoverlay=aember-thermal
+/dts-v1/;
+/plugin/;
+
+&cpu0 { #cooling-cells = <2>; };
+&cpu1 { #cooling-cells = <2>; };
+&cpu2 { #cooling-cells = <2>; };
+&cpu3 { #cooling-cells = <2>; };
+
+&cpu_thermal {
+	polling-delay-passive = <1000>;
+
+	trips {
+		aember_cpu_passive: cpu-passive {
+			temperature = <75000>;
+			hysteresis = <2000>;
+			type = "passive";
+		};
+	};
+
+	cooling-maps {
+		aember-map-passive {
+			trip = <&aember_cpu_passive>;
+			cooling-device = <&cpu0 0xffffffff 0xffffffff>,
+					 <&cpu1 0xffffffff 0xffffffff>,
+					 <&cpu2 0xffffffff 0xffffffff>,
+					 <&cpu3 0xffffffff 0xffffffff>;
+		};
+	};
+};
