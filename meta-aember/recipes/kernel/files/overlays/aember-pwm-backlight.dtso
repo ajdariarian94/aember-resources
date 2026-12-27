@@ -1,0 +1,27 @@
+// A screen backlight on PWM channel 1, GPIO 13 (ALT0), 1 kHz, as
+// /sys/class/backlight/backlight (levels 0-6). GPIO 13 because the I2S
+// amplifier uses GPIO 18 (PWM0). config.txt: dtoverlay=aember-pwm-backlight
+/dts-v1/;
+/plugin/;
+
+&gpio {
+	aember_pwm1_pins: aember-pwm1-pins {
+		brcm,pins = <13>;
+		brcm,function = <4>; /* ALT0 */
+	};
+};
+
+&pwm {
+	pinctrl-names = "default";
+	pinctrl-0 = <&aember_pwm1_pins>;
+	status = "okay";
+};
+
+&{/} {
+	backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm 1 1000000 0>;
+		brightness-levels = <0 8 16 32 64 128 255>;
+		default-brightness-level = <6>;
+	};
+};

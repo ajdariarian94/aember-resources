@@ -1,0 +1,41 @@
+// MAX98357A I2S amplifier on the Pi's I2S pins: BCLK GPIO 18, LRCLK GPIO 19,
+// DIN GPIO 21 (ALT0). The I2S controller is the clock master (the amp has
+// no clock). ALSA card "aember-speaker". config.txt: dtoverlay=aember-max98357a
+/dts-v1/;
+/plugin/;
+
+&gpio {
+	aember_i2s_pins: aember-i2s-pins {
+		brcm,pins = <18 19 21>;
+		brcm,function = <4>; /* ALT0 */
+	};
+};
+
+&i2s {
+	pinctrl-names = "default";
+	pinctrl-0 = <&aember_i2s_pins>;
+	status = "okay";
+};
+
+&{/} {
+	aember_amp: max98357a {
+		compatible = "maxim,max98357a";
+		#sound-dai-cells = <0>;
+	};
+
+	sound {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "aember-speaker";
+		simple-audio-card,format = "i2s";
+		simple-audio-card,bitclock-master = <&aember_cpu>;
+		simple-audio-card,frame-master = <&aember_cpu>;
+
+		aember_cpu: simple-audio-card,cpu {
+			sound-dai = <&i2s>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&aember_amp>;
+		};
+	};
+};

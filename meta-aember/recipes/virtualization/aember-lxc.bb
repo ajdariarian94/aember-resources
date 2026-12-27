@@ -2,7 +2,7 @@ SUMMARY = "Aember LXC container runtime"
 LICENSE = "LGPL-2.1-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=4b6551da9cb7d5b3017d1c0a3e31469b"
 
-DEPENDS = "glib-2.0 util-linux libcap"
+DEPENDS = "glib-2.0 util-linux libcap libseccomp"
 
 SRC_URI = "https://linuxcontainers.org/downloads/lxc/lxc-6.0.2.tar.gz"
 SRC_URI[sha256sum] = "1930aa10d892db8531d1353d15f7ebf5913e74a19e134423e4d074c07f2d6e8b"
@@ -24,7 +24,10 @@ S = "${UNPACKDIR}/lxc-6.0.2"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-# Minimal build — no apparmor, selinux, seccomp, openssl, no init scripts.
+# Minimal build — no apparmor, selinux, openssl, no init scripts. seccomp
+# is on: containers get lxc.seccomp.profile (aember-build-helper).
+# capabilities (libcap) too: without it LXC knows no capability names and
+# lxc.cap.drop/keep fail to load at all.
 # Every optional feature is set explicitly: meson would otherwise enable it
 # whenever the library happens to be in the sysroot.
 EXTRA_OEMESON = " \
@@ -32,8 +35,8 @@ EXTRA_OEMESON = " \
     -Dinstall-state-dirs=false \
     -Dapparmor=false \
     -Dselinux=false \
-    -Dseccomp=false \
-    -Dcapabilities=false \
+    -Dseccomp=true \
+    -Dcapabilities=true \
     -Dexamples=false \
     -Dman=false \
     -Dlog-path=/var/log/lxc \
@@ -62,6 +65,10 @@ do_install:append() {
     # Aember links liblxc dynamically. The static archive embeds build paths
     # (fails the buildpaths QA check) and is never deployed, so drop it.
     rm -f ${D}${libdir}/liblxc.a
+
+    # With libcap, LXC also builds a static init.lxc for application
+    # containers (lxc-execute); aember's containerd brings its own init.
+    rm -f ${D}${sbindir}/init.lxc.static
 }
 
 # Split templates into their own package. ${PN}-dev is already in the default

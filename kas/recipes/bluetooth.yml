@@ -1,0 +1,12 @@
+# Component: bluetooth (opt-in package: BlueZ + D-Bus)
+header:
+  version: 23
+
+target: aember-pkg-bluetooth
+
+local_conf_header:
+  aember-bluetooth: |
+    # bluetoothd with the network (PAN) plugin: no client (readline,
+    # GPL-3.0), no tools, OBEX, udev or systemd. a2dp + vcp only because
+    # BlueZ 5.83 always builds its media plugin, which links against them.
+    PACKAGECONFIG:pn-bluez5 = "network-profiles a2dp-profiles vcp-profiles"

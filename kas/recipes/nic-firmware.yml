@@ -1,0 +1,5 @@
+# Component: nic-firmware (opt-in package: Realtek r8169 PHY firmware)
+header:
+  version: 23
+
+target: aember-pkg-nic-firmware

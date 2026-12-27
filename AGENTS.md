@@ -67,6 +67,28 @@ Recipe rules:
   always wins) and are best effort: an option something else still selects
   only gives a `bbwarn`, not a failure. Needing a trimmed driver back
   (another board, a NIC): add it to the arch's required fragment.
+- Kernel layers (one kernel per architecture, boards pick): `base.cfg`
+  (all arches) → `<arch>-linux.cfg` → `features/<name>.cfg` from
+  `AEMBER_KERNEL_FEATURES` (aarch64: bluetooth, sound-i2s, pwm-backlight,
+  rtc-i2c, usb-touch), each trim file merged before its layer. Features
+  build as **modules**: the kernel image stays as small as before, a
+  board loads what it uses (aember's board profile `modules.json`) and an
+  opt-in package brings userspace and firmware (`bluetooth`, `sound`).
+  A board never gets a kernel of its own; it adds device trees and
+  overlays: `files/overlays/<name>.dtso` (`AEMBER_KERNEL_OVERLAYS`),
+  compiled with the kernel's dtc into `kernel/dtb/overlays/<name>.dtbo`,
+  against labels of the mainline device trees, which aarch64 builds with
+  symbols (`KERNEL_DTC_FLAGS = "-@"`) so the Raspberry Pi firmware can
+  apply them (`config.txt` `dtoverlay=`). `aember-thermal` adds a 75 °C
+  passive trip with the CPUs as cooling devices (mainline only powers off
+  at 90 °C); aember's Pi image always applies it. Check an overlay with
+  `fdtoverlay -i <board>.dtb -o /tmp/x.dtb <overlay>.dtbo`.
+- Pi Zero 2 W wireless firmware: `recipes/firmware/rpi-wireless-firmware.bb`
+  (Raspberry Pi's firmware-nonfree and bluez-firmware, pinned commits;
+  linux-firmware lacks CYW43436): `-wifi` goes into `wifi` on aarch64,
+  `-bt` into `bluetooth`. `bluetooth` ships bluetoothd with the network
+  (PAN) plugin and D-Bus, no bluetoothctl/btmgmt (GNU readline, like
+  connman's client).
 - aarch64 ships device trees in `kernel/dtb/` (`KERNEL_DEVICETREE:aarch64`:
   Raspberry Pi 4 `bcm2711-rpi-4-b.dtb`, and Pi 3 `bcm2837-rpi-3-b.dtb` for
   aember's QEMU raspi3b test). What the Pi needs before the root switch
@@ -148,6 +170,10 @@ asset `aember-<name>-<arch>-v<V>.zip`), so a package has its own CAS key.
   wolfSSL needs `--enable-wpas`. 802.1X with PEAP/TTLS/TLS/MSCHAPv2 is
   in: with no EAP method, wpa_supplicant's `EapMethods` D-Bus getter fails,
   which fails its whole `GetAll` and ConnMan never adds the interface.
+- `nic-firmware` (v0.1.18): linux-firmware's `rtl_nic` (r8169 PHY
+  patches, requested when the interface comes up, so after the root
+  switch). i915's DMC firmware isn't shipped: i915 is built into x64 and
+  probes before the root switch, so it would need the initramfs.
 - ConnMan (`connman`): `PACKAGECONFIG:pn-connman = "wifi wpa-supplicant
   client nftables"`, plus D-Bus (`dbus` installs as runtime package
   `dbus-1`: the class maps names through pkgdata's `PKG:` lines). Its
@@ -424,6 +450,10 @@ repos together. Naming lives in `config/release.py`.
   (archiver: original sources + patch diff of every copyleft target,
   nativesdk and cross-canadian recipe) to a component's chain and runs only
   `do_deploy_archives`, so no CAS key changes.
+- **Static archives in every SDK (v0.1.18)**: `glibc-staticdev` (musl:
+  `musl-staticdev`) and `libstdc++-staticdev`, to measure a static
+  libstdc++ (a static aember-cinit was tried: 710 KB with glibc, dropped).
+  Linked only with `-static`/`-static-libstdc++`.
 - **No gcc-reflection** and no other custom GCC builds. That's a deliberate
   decision, so don't reintroduce it.
 
