@@ -446,6 +446,10 @@ repos together. Naming lives in `config/release.py`.
   (archiver: original sources + patch diff of every copyleft target,
   nativesdk and cross-canadian recipe) to a component's chain and runs only
   `do_deploy_archives`, so no CAS key changes.
+- **Static archives in every SDK (v0.1.18)**: `glibc-staticdev` (musl:
+  `musl-staticdev`) and `libstdc++-staticdev`, for static programs
+  (aember-cinit) and to measure a static libstdc++. Linked only with
+  `-static`/`-static-libstdc++`.
 - **No gcc-reflection** and no other custom GCC builds. That's a deliberate
   decision, so don't reintroduce it.
 

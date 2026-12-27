@@ -29,6 +29,14 @@ local_conf_header:
     # Ship liblxc, its headers and lxc.pc in the SDK target sysroot so C++
     # code can build against LXC (aember-lxc-dev pulls in aember-lxc).
     TOOLCHAIN_TARGET_TASK:append = " aember-lxc-dev"
+  aember-sdk-static: |
+    # Static C library and libstdc++ archives, for static programs that
+    # don't depend on the image's libraries (aember-cinit, a container's
+    # init) and to measure a static libstdc++ against the shared 2.5 MB.
+    # Only linked when a build asks for -static.
+    TOOLCHAIN_TARGET_TASK:append = " glibc-staticdev libstdc++-staticdev"
+    TOOLCHAIN_TARGET_TASK:remove:libc-musl = "glibc-staticdev"
+    TOOLCHAIN_TARGET_TASK:append:libc-musl = " musl-staticdev"
   aember-sdk-tls: |
     # mbedTLS 3.6 (meta-networking, Apache-2.0) for small TLS clients and
     # hashes: aember-auth (TLS to the fleet server) and the aember-fleet
