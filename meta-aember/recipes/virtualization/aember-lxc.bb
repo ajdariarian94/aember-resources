@@ -26,6 +26,8 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 # Minimal build — no apparmor, selinux, openssl, no init scripts. seccomp
 # is on: containers get lxc.seccomp.profile (aember-build-helper).
+# capabilities (libcap) too: without it LXC knows no capability names and
+# lxc.cap.drop/keep fail to load at all.
 # Every optional feature is set explicitly: meson would otherwise enable it
 # whenever the library happens to be in the sysroot.
 EXTRA_OEMESON = " \
@@ -34,7 +36,7 @@ EXTRA_OEMESON = " \
     -Dapparmor=false \
     -Dselinux=false \
     -Dseccomp=true \
-    -Dcapabilities=false \
+    -Dcapabilities=true \
     -Dexamples=false \
     -Dman=false \
     -Dlog-path=/var/log/lxc \
