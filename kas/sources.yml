@@ -18,3 +18,7 @@ local_conf_header:
     ARCHIVER_MODE[src] = "original"
     ARCHIVER_MODE[diff] = "1"
     COPYLEFT_RECIPE_TYPES = "target nativesdk cross-canadian"
+    # glibc-locale builds from glibc's shared source tree (work-shared), which
+    # the archiver already ships with glibc; archiving it again fails in
+    # do_unpack_and_patch (tar of a source dir it never unpacked).
+    COPYLEFT_PN_EXCLUDE = "glibc-locale nativesdk-glibc-locale"
